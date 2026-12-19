@@ -1,6 +1,7 @@
+BEGIN;
 CREATE TABLE users (
     user_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    email VARCHAR(255) NOT NULL UNIQUE,
+    email VARCHAR(255) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -8,7 +9,7 @@ CREATE TABLE users (
 
 CREATE TABLE categories (
     category_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    name VARCHAR(100) NOT NULL UNIQUE,
+    name VARCHAR(100) NOT NULL CHECK (BTRIM(name) <> ''),
     description TEXT,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -32,8 +33,8 @@ CREATE TABLE ads (
     ad_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     seller_id BIGINT NOT NULL,
     category_id BIGINT NOT NULL,
-    title VARCHAR(150) NOT NULL,
-    description TEXT NOT NULL,
+    title VARCHAR(150) NOT NULL CHECK (BTRIM(title) <> ''),
+    description TEXT NOT NULL CHECK (BTRIM(description) <> ''),
     price NUMERIC(12, 2) NOT NULL CHECK (price >= 0),
     status VARCHAR(20) NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'reserved', 'hidden', 'sold')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -187,6 +188,10 @@ CREATE TABLE audit_log (
     CONSTRAINT fk_audit_log_actor
         FOREIGN KEY (actor_user_id)
         REFERENCES users (user_id)
-        ON DELETE SET NULL
+        ON DELETE RESTRICT
         ON UPDATE NO ACTION
 );
+
+CREATE UNIQUE INDEX unique_users_email_lower ON users (LOWER(email));
+CREATE UNIQUE INDEX unique_categories_name_lower ON categories (LOWER(name));
+COMMIT;
