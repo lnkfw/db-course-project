@@ -221,3 +221,21 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local settings, uploads and development tools
+.env.*
+!.env.example
+.vscode/
+.idea/
+/start_catalog.py
+/Start-Catalog.cmd
+/outputs/
+uploads/
+*.pem
+*.key
+*.dump
+*.backup
+*.sqlite3
+# Unused assets from the previous local theme
+/frontend/arcade/arcade.css
+/frontend/arcade/*.svg
