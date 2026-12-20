@@ -142,16 +142,20 @@
 - `sender_id` — BIGINT NOT NULL, FK на `users`;
 - `body` — TEXT NOT NULL;
 - `sent_at` — TIMESTAMPTZ NOT NULL DEFAULT NOW().
+- `read_at` — TIMESTAMPTZ NULL; `NULL` означает, что сообщение не прочитано;
 
 Ограничения:
 - CHECK на текст: после `BTRIM` длина от 1 до 2000 символов;
 - `messages.chat_id -> chats.chat_id`, `ON DELETE CASCADE`;
 - `messages.sender_id -> users.user_id`, `ON DELETE RESTRICT`;
 - PK: `messages_pkey`.
+- CHECK `read_at IS NULL OR read_at >= sent_at`;
 
 Особенности:
 - писать в чат могут только покупатель и продавец;
 - отправитель должен быть активным пользователем;
+- отметить сообщение прочитанным может только получатель (не отправитель);
+- изменять у сообщения можно только `read_at`, остальные поля неизменяемы;
 - проверки выполняются триггером.
 
 ### deals — сделки
