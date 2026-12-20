@@ -1,0 +1,12 @@
+fastapi==0.168.1
+uvicorn==0.57.0
+SQLAlchemy==2.1.10
+psycopg[binary]
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+python-multipart==0.0.34
+PyJWT==2.15.1
+pwdlib[argon2]==0.4.2
+email-validator
+Pillow==13.0.0
