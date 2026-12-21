@@ -10,3 +10,4 @@ PyJWT==2.15.1
 pwdlib[argon2]==0.4.2
 email-validator
 Pillow==13.0.0
+alembic==1.20.1
