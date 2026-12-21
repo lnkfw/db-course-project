@@ -25,3 +25,13 @@ user_ids = count(1)
 users: dict[int, UserResponse] = {}
 profiles: dict[int, ProfileResponse] = {}
 credentials: dict[str, tuple[int, str]] = {}
+
+favorites: dict[tuple[int, int], None] = {}
+chats = {}
+chat_keys = {}
+messages = {}
+chat_ids = count(1)
+message_ids = count(1)
+deals = {}
+deal_ids = count(1)
+reviews = {}
