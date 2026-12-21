@@ -2,7 +2,15 @@
 :root{--ink:#22243e;--violet:#8774c6;--accent:#5954a3;--line:#dfdfef;--soft:#eae8fc;--muted:#60637c}
 body{background:#f5f5fc;color:var(--ink);width:min(1140px,92%);padding-bottom:36px}
 header{padding:24px 0;border-color:var(--line)}
-header strong{font:700 40px/1 Pixel,monospace;letter-spacing:-1.5px}
+.catalog-icon {
+    flex:none;
+    width:12px;
+    height:12px;
+    margin:0 18px 16px 2px;
+    background:var(--accent);
+    box-shadow:16px 0 var(--violet),0 16px var(--violet),16px 16px var(--accent);
+}
+@media(max-width:640px){.catalog-icon{display:none}}
 span,small,nav span,#details b {color:var(--accent)}
 h1{font-size:clamp(28px,3vw,38px);letter-spacing:-1px;margin:38px 0 22px}
 button,input,select,textarea{border-radius:10px;font-size:15px;color:var(--ink);border:1px solid var(--line);min-width:0}
@@ -61,8 +69,6 @@ nav button:disabled{cursor:default}
 }
 
 /* Лавандовый туман */
-header strong {color:var(--accent)}
-header strong span {color:var(--violet)}
 #page-title::after {
     content:"";
     display:inline-block;

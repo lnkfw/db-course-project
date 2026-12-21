@@ -17,7 +17,7 @@ app = FastAPI(
 @app.middleware("http")
 async def local_catalog_headers(request: Request, call_next):
     response = await call_next(request)
-    response.headers["X-Catalog"] = "ryadom-v5"
+    response.headers["X-Catalog"] = "catalog-v6"
     response.headers["Cache-Control"] = "no-store"
     return response
 

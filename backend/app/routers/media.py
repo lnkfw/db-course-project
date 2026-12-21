@@ -11,7 +11,7 @@ from ..services.images import owners
 
 router = APIRouter(tags=["Фотографии"])
 # Срок хранения совпадает со сроком жизни временного каталога объявлений.
-storage = TemporaryDirectory(prefix="ryadom-")
+storage = TemporaryDirectory(prefix="catalog-")
 directory = Path(storage.name)
 @router.post("/api/v1/images", status_code=201)
 def upload_image(file: UploadFile, uid: int = Depends(current_user)):
