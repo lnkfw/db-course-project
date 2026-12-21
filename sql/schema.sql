@@ -108,6 +108,7 @@ CREATE TABLE messages (
     sender_id BIGINT NOT NULL,
     body TEXT NOT NULL CHECK (CHAR_LENGTH(BTRIM(body)) BETWEEN 1 AND 2000),
     sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    read_at TIMESTAMPTZ,
     CONSTRAINT fk_messages_chat
         FOREIGN KEY (chat_id)
         REFERENCES chats (chat_id)
@@ -117,7 +118,9 @@ CREATE TABLE messages (
         FOREIGN KEY (sender_id)
         REFERENCES users (user_id)
         ON DELETE RESTRICT
-        ON UPDATE NO ACTION
+        ON UPDATE NO ACTION,
+    CONSTRAINT check_messages_read_after_sent
+        CHECK (read_at IS NULL OR read_at >= sent_at)
 );
 
 CREATE TABLE deals (
