@@ -3,6 +3,7 @@ from fastapi import HTTPException
 from sqlalchemy import case, exists, or_, select, text
 
 from ..app.core.database import SessionLocal
+from .pagination import fetch_page
 from ..app.models import Ad, Deal, Review, UserProfile, User
 
 
@@ -19,10 +20,13 @@ def deal_query(uid):
     ).join_from(Deal, Ad).join(UserProfile, UserProfile.user_id == partner).where(participants(uid))
 
 
-def my_deals(uid):
+def my_deals(uid, paging, sort, status):
+    query = deal_query(uid)
+    if status:
+        query = query.where(Deal.status == status)
+    query = query.order_by(Deal.deal_id.desc() if sort == "newest" else Deal.deal_id)
     with SessionLocal() as db:
-        rows = db.execute(deal_query(uid).order_by(Deal.deal_id.desc()))
-        return [dict(r) for r in rows.mappings()]
+        return fetch_page(db, query, paging)
 
 
 def change(query, uid, *, ad_id=None, deal_id=None, reason=None):
@@ -58,14 +62,17 @@ def confirm(deal_id, uid):
     return change("SELECT public.confirm_deal(:deal_id, :uid)", uid, deal_id=deal_id)
 
 
-def received(user_id):
+def received(user_id, paging=None, sort="newest", rating=None):
     with SessionLocal() as db:
         if not db.scalar(select(User.is_active).where(User.user_id == user_id)):
             raise HTTPException(404, "Пользователь не найден")
         query = select(Review.__table__).join_from(Review, Deal).join_from(Deal, Ad).where(
             participants(user_id), Review.author_id != user_id
-        ).order_by(Review.review_id.desc())
-        return [dict(row) for row in db.execute(query).mappings()]
+        )
+        if rating is not None:
+            query = query.where(Review.rating == rating)
+        query = query.order_by(Review.review_id.desc() if sort == "newest" else Review.review_id)
+        return fetch_page(db, query, paging)
 
 
 def review(deal_id, data, uid):

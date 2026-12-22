@@ -81,8 +81,24 @@ header .actions {justify-content:flex-end}
 #profile-switch {display:grid;grid-template-columns:1fr 1fr;gap:5px;background:var(--soft);padding:4px;border-radius:14px;margin:18px 0}
 #profile-switch button {background:transparent;border-color:transparent;padding:10px 4px}
 #profile-switch button[aria-pressed=true] {background:white;color:var(--accent);border-color:var(--line)}
-#review-list {color:var(--muted);line-height:1.5;max-height:42vh;overflow:auto;margin-bottom:16px}
-#review-list > div {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
-#review-list span {font-size:19px;letter-spacing:2px}
-#review-list time {font-size:13px}
-#review-list p {width:100%;margin:0;color:var(--ink)}
+#review-list {color:var(--muted);line-height:1.5;margin-bottom:16px}
+
+/* Фильтры и страницы в диалогах */
+.paged {min-width:0}
+.list-controls {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.list-controls :is(select,input) {min-width:0;width:100%;height:42px;padding:8px;font-size:14px;color:var(--ink);border:1px solid var(--line);background:white;border-radius:12px}
+.list-pages {display:flex;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13px;text-align:center}
+.list-pages button[type=button] {min-height:36px;padding:7px 12px;font-size:14px;border-radius:12px}
+.list-pages button:disabled {opacity:.45}
+.list-items {max-height:46vh;overflow-y:auto;align-content:start}
+.list-error:empty {display:none}
+.list-error {color:#a33434}
+.review-card {background:var(--soft);border-radius:12px;padding:12px}
+.review-card b {color:var(--accent)}
+.review-card small {float:right}
+.review-card p {margin:5px 0 0;white-space:pre-wrap}
+#market .bubble {flex-shrink:0}
+@media(max-width:440px){
+    .list-controls {grid-template-columns:minmax(0,1fr)}
+    .list-pages button[type=button] {padding:6px 8px;font-size:13px}
+}

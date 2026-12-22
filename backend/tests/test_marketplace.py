@@ -51,6 +51,19 @@ class MarketplaceTests(unittest.TestCase):
         self.assertEqual(len(history), 1)
         self.assertIsNone(history[0]["read_at"])
 
+    def test_read_only_open_page(self):
+        owner, buyer = register("Seller"), register("Buyer")
+        chat = api(self.create_ad(owner) + "/chat", buyer, {})["chat_id"]
+        messages = f"chats/{chat}/messages"
+        for text in ("First", "Second", "Third"):
+            api(messages, buyer, {"text": text})
+        page = api(messages + "?sort=newest&limit=2", owner, total=3)
+        ids = "&".join(f"message_ids={item['message_id']}" for item in page)
+        api(f"chats/{chat}/read?{ids}", owner, method="PATCH")
+        history = api(messages, buyer)
+        self.assertEqual([bool(m["read_at"]) for m in history], [False, True, True])
+        self.assertEqual(api("chats", owner)[0]["unread"], 1)
+
     def create_ad(self, owner):
         data = dict(title="Item", price=50, description="Test",
                     category_id=api("categories")[0]["category_id"])

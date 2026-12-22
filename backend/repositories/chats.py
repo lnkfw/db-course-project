@@ -5,6 +5,7 @@ from sqlalchemy.dialects.postgresql import insert
 from ..app.core.database import SessionLocal, set_actor
 from ..app.models import Ad, Chat, Message, UserProfile
 from .catalog import available
+from .pagination import fetch_page
 
 
 def participants(uid):
@@ -30,7 +31,7 @@ def open_chat(ad_id, uid):
         return dict(db.execute(query).mappings().one())
 
 
-def my_chats(uid):
+def my_chats(uid, paging, sort, unread_only):
     partner = case((Chat.buyer_id == uid, Ad.seller_id), else_=Chat.buyer_id)
     unread = select(func.count(Message.message_id)).where(
         Message.chat_id == Chat.chat_id, Message.sender_id != uid, Message.read_at.is_(None)
@@ -40,9 +41,12 @@ def my_chats(uid):
         UserProfile.display_name.label("partner"), unread.label("unread")
     ).join_from(Chat, Ad).join(UserProfile, UserProfile.user_id == partner).where(
         participants(uid)
-    ).order_by(Chat.chat_id.desc())
+    )
+    if unread_only:
+        query = query.where(unread > 0)
+    query = query.order_by(Chat.chat_id.desc() if sort == "newest" else Chat.chat_id)
     with SessionLocal() as db:
-        return [dict(row) for row in db.execute(query).mappings()]
+        return fetch_page(db, query, paging)
 
 
 def serialize(message):
@@ -51,11 +55,17 @@ def serialize(message):
                 sent_at=message.sent_at, read_at=message.read_at)
 
 
-def history(chat_id, uid):
+def history(chat_id, uid, paging, sort, q):
     with SessionLocal() as db:
         check_member(db, chat_id, uid)
-        query = select(Message).where(Message.chat_id == chat_id).order_by(Message.message_id)
-        return [serialize(m) for m in db.scalars(query)]
+        query = select(
+            Message.message_id, Message.chat_id, Message.sender_id,
+            Message.body.label("text"), Message.sent_at, Message.read_at
+        ).where(Message.chat_id == chat_id)
+        if q.strip():
+            query = query.where(Message.body.icontains(q.strip(), autoescape=True))
+        query = query.order_by(Message.message_id.desc() if sort == "newest" else Message.message_id)
+        return fetch_page(db, query, paging)
 
 
 def send(chat_id, data, uid):
@@ -67,10 +77,13 @@ def send(chat_id, data, uid):
         return serialize(message)
 
 
-def mark_read(chat_id, uid):
+def mark_read(chat_id, uid, message_ids=None):
     with SessionLocal.begin() as db:
         check_member(db, chat_id, uid)
         set_actor(db, uid)
-        db.execute(update(Message).where(
+        query = update(Message).where(
             Message.chat_id == chat_id, Message.sender_id != uid, Message.read_at.is_(None)
-        ).values(read_at=func.greatest(Message.sent_at, func.clock_timestamp())))
+        )
+        if message_ids is not None:
+            query = query.where(Message.message_id.in_(message_ids))
+        db.execute(query.values(read_at=func.greatest(Message.sent_at, func.clock_timestamp())))

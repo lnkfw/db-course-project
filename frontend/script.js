@@ -724,34 +724,21 @@ async function loadMyReviews(id) {
     myRating.textContent = "Загружаем оценки…";
     reviewList.replaceChildren();
     try {
-        const response = await fetch("/api/v1/users/" + id + "/reviews", {signal});
+        const response = await fetch("/api/v1/users/" + id + "/public", {signal});
         if (!response.ok) throw new Error();
-        const reviews = await response.json();
+        const person = await response.json();
         if (signal.aborted) return;
-        if (!reviews.length) {
+        if (!person.review_count) {
             myRating.textContent = "Пока нет оценок";
             reviewList.textContent = "Здесь появятся отзывы, которые оставят о вас после завершения сделок.";
             return;
         }
-        const average = reviews.reduce((sum, item) => sum + item.rating, 0) / reviews.length;
-        myRating.textContent = "★ " + average.toLocaleString("ru-RU", {
+        myRating.textContent = "★ " + person.rating.toLocaleString("ru-RU", {
             minimumFractionDigits: 1, maximumFractionDigits: 1
-        }) + " из 5 · Отзывов: " + reviews.length;
-        reviews.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
-        for (const review of reviews) {
-            const item = document.createElement("div");
-            const stars = document.createElement("span");
-            stars.textContent = "★".repeat(review.rating) + "☆".repeat(5 - review.rating);
-            stars.setAttribute("role", "img");
-            stars.setAttribute("aria-label", review.rating + " из 5");
-            const date = document.createElement("time");
-            date.dateTime = review.created_at;
-            date.textContent = new Date(review.created_at).toLocaleDateString("ru-RU", {dateStyle: "medium"});
-            const comment = document.createElement("p");
-            comment.textContent = review.comment || "Без комментария";
-            item.append(stars, date, comment);
-            reviewList.append(item);
-        }
+        }) + " из 5 · Отзывов: " + person.review_count;
+        const reviews = reviewPages(id);
+        reviewList.replaceChildren(reviews.root);
+        await reviews.refresh();
     } catch {
         if (signal.aborted) return;
         myRating.replaceChildren("Не удалось загрузить оценки. ",
