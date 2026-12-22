@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 from fastapi.staticfiles import StaticFiles
 
-from .routers import ads, auth, categories, chats, deals, favorites, media, profiles, reviews
+from .routers import ads, auth, categories, chats, deals, favorites, media, profiles, reports, reviews
 
 
 app = FastAPI(
@@ -49,6 +49,7 @@ async def local_catalog_headers(request: Request, call_next):
 
 frontend = Path(__file__).resolve().parents[2] / "frontend"
 app.include_router(media.router)
+app.include_router(reports.router, prefix="/api/v1")
 app.include_router(favorites.router, prefix="/api/v1")
 app.include_router(chats.router, prefix="/api/v1")
 app.include_router(deals.router, prefix="/api/v1")
