@@ -35,15 +35,9 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env}
     volumes:
-      - ./docker:/setup:ro
-    command:
-      - sh
-      - -ec
-      - |
-        psql -h db -U postgres -d ads_db -v ON_ERROR_STOP=1 -f /setup/init.sql
-        if [ -f /setup/seed-categories.sql ]; then
-          psql -h db -U postgres -d ads_db -v ON_ERROR_STOP=1 -f /setup/seed-categories.sql
-        fi
+      - ./docker/init.sql:/setup/init.sql:ro
+      - ./sql/seed_categories.sql:/setup/seed_categories.sql:ro
+    command: ["psql", "-h", "db", "-U", "postgres", "-d", "ads_db", "-v", "ON_ERROR_STOP=1", "-f", "/setup/init.sql", "-f", "/setup/seed_categories.sql"]
 
   backend:
     build: .
