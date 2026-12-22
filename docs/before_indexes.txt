@@ -1,0 +1,65 @@
+--- QUERY PLAN 1 ---
+Limit  (cost=4917.88..4918.00 rows=50 width=74) (actual time=7.444..7.449 rows=50.00 loops=1)
+  Buffers: shared hit=3157
+  InitPlan 1
+    ->  Index Scan using unique_categories_name_lower on categories  (cost=0.15..8.17 rows=1 width=8) (actual time=0.010..0.011 rows=1.00 loops=1)
+          Index Cond: (lower((name)::text) = 'электроника'::text)
+          Index Searches: 1
+          Buffers: shared hit=2
+  ->  Sort  (cost=4909.71..4927.75 rows=7216 width=74) (actual time=7.442..7.445 rows=50.00 loops=1)
+        Sort Key: ads.created_at DESC
+        Sort Method: quicksort  Memory: 34kB
+        Buffers: shared hit=3157
+        ->  Seq Scan on ads  (cost=0.00..4670.00 rows=7216 width=74) (actual time=0.095..7.423 rows=72.00 loops=1)
+              Filter: (((status)::text = 'active'::text) AND (category_id = (InitPlan 1).col1))
+              Rows Removed by Filter: 100928
+              Buffers: shared hit=3157
+Planning:
+  Buffers: shared hit=52
+Planning Time: 1.182 ms
+Execution Time: 7.470 ms
+
+--- QUERY PLAN 2 ---
+Limit  (cost=14.26..14.27 rows=1 width=33) (actual time=0.039..0.039 rows=0.00 loops=1)
+  Buffers: shared hit=8
+  ->  Sort  (cost=14.26..14.27 rows=1 width=33) (actual time=0.038..0.038 rows=0.00 loops=1)
+        Sort Key: created_at DESC
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=8
+        ->  Seq Scan on deals  (cost=0.00..14.25 rows=1 width=33) (actual time=0.033..0.033 rows=0.00 loops=1)
+              Filter: (buyer_id = 25)
+              Rows Removed by Filter: 500
+              Buffers: shared hit=8
+Planning:
+  Buffers: shared hit=33
+Planning Time: 1.292 ms
+Execution Time: 0.049 ms
+
+--- QUERY PLAN 3 ---
+Finalize GroupAggregate  (cost=4906.54..4909.70 rows=10 width=48) (actual time=48.211..51.129 rows=10.00 loops=1)
+  Group Key: category_id
+  Buffers: shared hit=3171
+  ->  Gather Merge  (cost=4906.54..4909.33 rows=24 width=48) (actual time=48.197..51.112 rows=10.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=3171
+        ->  Sort  (cost=3906.51..3906.54 rows=10 width=48) (actual time=6.456..6.457 rows=3.33 loops=3)
+              Sort Key: category_id
+              Sort Method: quicksort  Memory: 26kB
+              Buffers: shared hit=3171
+              Worker 0:  Sort Method: quicksort  Memory: 25kB
+              Worker 1:  Sort Method: quicksort  Memory: 25kB
+              ->  Partial HashAggregate  (cost=3906.22..3906.35 rows=10 width=48) (actual time=6.443..6.444 rows=3.33 loops=3)
+                    Group Key: category_id
+                    Batches: 1  Memory Usage: 32kB
+                    Buffers: shared hit=3155
+                    Worker 0:  Batches: 1  Memory Usage: 32kB
+                    Worker 1:  Batches: 1  Memory Usage: 32kB
+                    ->  Parallel Seq Scan on ads  (cost=0.00..3681.04 rows=30024 width=14) (actual time=0.004..3.322 rows=23943.67 loops=3)
+                          Filter: ((status)::text = 'active'::text)
+                          Rows Removed by Filter: 9723
+                          Buffers: shared hit=3155
+Planning:
+  Buffers: shared hit=43
+Planning Time: 1.182 ms
+Execution Time: 51.183 ms
