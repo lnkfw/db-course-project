@@ -1,11 +1,6 @@
 BEGIN;
 TRUNCATE TABLE audit_log, reviews, deals, messages, chats, favorites,
- ad_images, ads, user_profiles, categories, users RESTART IDENTITY CASCADE;
-
-INSERT INTO categories (name, description)
-SELECT name, 'Тестовая категория: ' || name
-FROM (VALUES ('Электроника'),('Спорт'),('Для дома'),('Одежда'),('Транспорт'),
-('Книги'),('Хобби'),('Детские товары'),('Красота'),('Другое')) v(name);
+ ad_images, ads, user_profiles, users RESTART IDENTITY CASCADE;
 
 INSERT INTO users (email, password_hash, is_active, created_at)
 SELECT 'demo_user_'||g||'@example.test',
@@ -20,7 +15,9 @@ SELECT user_id, 'Пользователь '||user_id,
 FROM users;
 
 INSERT INTO ads (seller_id,category_id,title,description,price,status,created_at,updated_at)
-SELECT 1+((g*17)%1200), 1+((g*7)%10),
+SELECT
+        1 + ((g * 17) % 1200),
+        c.category_id,
        'Тестовое объявление №'||g,
        'Описание тестового объявления №'||g||'. Данные для аналитики.',
        (500+((g*137)%250000))::numeric(12,2),
@@ -28,7 +25,20 @@ SELECT 1+((g*17)%1200), 1+((g*7)%10),
             WHEN g%7=0 THEN 'reserved' ELSE 'active' END,
        NOW()-((g%720)||' days')::interval,
        NOW()-((g%90)||' days')::interval
-FROM generate_series(1,1000) g;
+FROM generate_series(1,1000) g
+JOIN categories c
+    ON c.name = (ARRAY[
+        'Электроника',
+        'Спорт',
+        'Для дома',
+        'Одежда',
+        'Транспорт',
+        'Книги',
+        'Хобби',
+        'Детские товары',
+        'Красота',
+        'Другое'
+    ])[1 + ((g * 7) % 10)];
 
 INSERT INTO ad_images (ad_id,image_url,sort_order)
 SELECT ad_id,'https://example.test/images/ad-'||ad_id||'.jpg',0
