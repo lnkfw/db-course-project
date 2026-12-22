@@ -5,10 +5,8 @@ services:
     environment:
       POSTGRES_DB: ads_db
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
-      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env}
     volumes:
       - postgres_migrated:/var/lib/postgresql/data
-      - ./docker/init.sql:/docker-entrypoint-initdb.d/01-role.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ads_db"]
       interval: 3s
@@ -28,21 +26,29 @@ services:
       DB_ADMIN_USER: postgres
       DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
 
-  grants:
+  setup:
     image: postgres:16
     depends_on:
       migrate:
         condition: service_completed_successfully
     environment:
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env}
     volumes:
-      - ./docker/app-access.sql:/app-access.sql:ro
-    command: ["psql", "-h", "db", "-U", "postgres", "-d", "ads_db", "-v", "ON_ERROR_STOP=1", "-f", "/app-access.sql"]
+      - ./docker:/setup:ro
+    command:
+      - sh
+      - -ec
+      - |
+        psql -h db -U postgres -d ads_db -v ON_ERROR_STOP=1 -f /setup/init.sql
+        if [ -f /setup/seed-categories.sql ]; then
+          psql -h db -U postgres -d ads_db -v ON_ERROR_STOP=1 -f /setup/seed-categories.sql
+        fi
 
   backend:
     build: .
     depends_on:
-      grants:
+      setup:
         condition: service_completed_successfully
       db:
         condition: service_healthy
