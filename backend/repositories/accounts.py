@@ -2,7 +2,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from ..app.core.database import SessionLocal
+from ..app.core.database import SessionLocal, set_actor
 from ..app.models import Category, User, UserProfile
 from ..app.schemas.category import CategoryResponse
 from ..app.schemas.user import ProfileResponse, UserResponse
@@ -14,6 +14,7 @@ def register(email, hashed, name):
             user = User(email=email, password_hash=hashed)
             db.add(user)
             db.flush()
+            set_actor(db, user.user_id)
             db.add(UserProfile(user_id=user.user_id, display_name=name))
             return user.user_id
     except IntegrityError as exc:
@@ -32,6 +33,7 @@ def credentials_for(email):
 def update_profile(uid, changes):
     try:
         with SessionLocal.begin() as db:
+            set_actor(db, uid)
             profile = db.get(UserProfile, uid, with_for_update=True)
             if profile is None:
                 raise HTTPException(404, "Профиль не найден")

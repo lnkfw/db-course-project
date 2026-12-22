@@ -1,6 +1,11 @@
-from ...repositories.ads import active_by_seller
-from ..storage import profiles
-from .reviews import received
+from ..storage import profiles, use_postgres
+
+if use_postgres:
+    from ...repositories.catalog import active_by_seller
+    from ...repositories.trades import received
+else:
+    from ...repositories.ads import active_by_seller
+    from .reviews import received
 
 
 def public_profile(user_id: int):

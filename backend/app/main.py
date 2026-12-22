@@ -1,7 +1,8 @@
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy.exc import SQLAlchemyError
 from fastapi.staticfiles import StaticFiles
 
 from .routers import ads, auth, categories, chats, deals, favorites, media, profiles, reviews
@@ -12,6 +13,30 @@ app = FastAPI(
     description="Курсовой проект по дисциплине Базы данных",
     version="1.0.0"
 )
+
+
+@app.exception_handler(SQLAlchemyError)
+async def database_error(request: Request, exc: SQLAlchemyError):
+    code = getattr(getattr(exc, "orig", None), "sqlstate", None)
+    errors = {
+        "DB001": (409, "Объявление недоступно"),
+        "DB002": (403, "Участник сделки неактивен"),
+        "DB003": (403, "Действие недоступно для этого пользователя"),
+        "DB004": (409, "Уже есть активная сделка"),
+        "DB005": (409, "Действие невозможно в текущем состоянии"),
+        "DB006": (422, "Проверьте данные операции"),
+        "DB007": (409, "Конфликт данных"),
+        "23505": (409, "Такая запись уже существует"),
+        "23503": (409, "Связанная запись недоступна"),
+        "23514": (422, "Нарушено ограничение данных"),
+        "22003": (422, "Число выходит за допустимые границы"),
+        "40001": (409, "Данные изменились. Повторите попытку"),
+        "40P01": (409, "Конфликт операций. Повторите попытку"),
+    }
+    if code in errors:
+        status, message = errors[code]
+        return JSONResponse(status_code=status, content={"detail": message})
+    return JSONResponse(status_code=503, content={"detail": "Ошибка базы данных. Повторите попытку позже."})
 
 
 @app.middleware("http")

@@ -11,7 +11,10 @@ from ..schemas.ad import (
     AdVisibilityUpdate
 )
 
-from ..storage import ads, ad_ids, categories
+from ..storage import ads, ad_ids, categories, use_postgres
+
+if use_postgres:
+    from ...repositories import catalog
 from .auth import current_user
 from ..services.images import check_images
 
@@ -36,7 +39,7 @@ def check_category(category_id: int) -> None:
 
 
 @router.get("")
-async def get_ads(
+def get_ads(
     response: Response,
     q: str = "",
     category_id: int | None = Query(None, gt=0),
@@ -44,6 +47,10 @@ async def get_ads(
     page: int = Query(1, ge=1),
     limit: int = Query(12, ge=1, le=100),
 ) -> list[AdResponse]:
+    if use_postgres:
+        items, total = catalog.catalog(page, limit, q, category_id, sort)
+        response.headers["X-Total-Count"] = str(total)
+        return items
     term = q.strip().casefold()
     matches = [ad for ad in ads if ad.status == "active"
             and (category_id is None or ad.category_id == category_id)
@@ -58,7 +65,7 @@ async def get_ads(
 
 
 @router.get("/my")
-async def get_my_ads(
+def get_my_ads(
     response: Response,
     uid: int = Depends(current_user),
     status: Literal[
@@ -71,6 +78,10 @@ async def get_my_ads(
     limit: int = Query(12, ge=1, le=100)
 ) -> list[AdResponse]:
 
+    if use_postgres:
+        items, total = catalog.catalog(page, limit, uid=uid, status=status)
+        response.headers["X-Total-Count"] = str(total)
+        return items
     my_ads = [
         ad for ad in ads
         if ad.seller_id == uid
@@ -90,7 +101,9 @@ async def get_my_ads(
 
 
 @router.get("/my/{ad_id}")
-async def get_my_ad(ad_id: int, uid: int = Depends(current_user)) -> AdResponse:
+def get_my_ad(ad_id: int, uid: int = Depends(current_user)) -> AdResponse:
+    if use_postgres:
+        return catalog.details(ad_id, uid)
     for ad in ads:
         if ad.ad_id == ad_id and ad.seller_id == uid:
             return ad
@@ -98,7 +111,9 @@ async def get_my_ad(ad_id: int, uid: int = Depends(current_user)) -> AdResponse:
 
 
 @router.get("/{ad_id}")
-async def get_ad(ad_id: int) -> AdResponse:
+def get_ad(ad_id: int) -> AdResponse:
+    if use_postgres:
+        return catalog.details(ad_id)
     for ad in ads:
         if ad.ad_id == ad_id and ad.status == "active":
             return ad
@@ -108,7 +123,9 @@ async def get_ad(ad_id: int) -> AdResponse:
 
 
 @router.post("", status_code=201)
-async def create_ad(data: AdCreate, uid: int = Depends(current_user)) -> AdResponse:
+def create_ad(data: AdCreate, uid: int = Depends(current_user)) -> AdResponse:
+    if use_postgres:
+        return catalog.save(uid, data)
     check_category(data.category_id)
     check_images(data.image_urls, uid)
     ad = make_ad(data, seller_id=uid)
@@ -116,8 +133,10 @@ async def create_ad(data: AdCreate, uid: int = Depends(current_user)) -> AdRespo
     return ad
 
 @router.patch("/{ad_id}")
-async def update_ad(ad_id: int, data: AdUpdate, uid: int = Depends(current_user)) -> AdResponse:
+def update_ad(ad_id: int, data: AdUpdate, uid: int = Depends(current_user)) -> AdResponse:
 
+    if use_postgres:
+        return catalog.save(uid, data, ad_id)
     for index, ad in enumerate(ads):
         if ad.ad_id == ad_id:
             if ad.seller_id != uid:
@@ -164,12 +183,14 @@ async def update_ad(ad_id: int, data: AdUpdate, uid: int = Depends(current_user)
     )
 
 @router.patch("/{ad_id}/visibility")
-async def change_ad_visibility(
+def change_ad_visibility(
     ad_id: int,
     data: AdVisibilityUpdate,
     uid: int = Depends(current_user)
 ) -> AdResponse:
 
+    if use_postgres:
+        return catalog.save(uid, data, ad_id)
     for index, ad in enumerate(ads):
 
         if ad.ad_id != ad_id:
