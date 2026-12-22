@@ -43,7 +43,7 @@ WITH seller_stats AS (
  COUNT(DISTINCT d.deal_id) FILTER(WHERE d.status='completed') completed_deals,
  AVG(r.rating)::numeric avg_rating,COUNT(DISTINCT r.review_id) review_count
  FROM ads a LEFT JOIN deals d ON d.ad_id=a.ad_id
- LEFT JOIN reviews r ON r.deal_id=d.deal_id GROUP BY a.seller_id
+ LEFT JOIN reviews r ON r.deal_id=d.deal_id AND r.author_id=d.buyer_id GROUP BY a.seller_id
 )
 SELECT s.seller_id,COALESCE(p.display_name,u.email) seller,s.completed_deals,
  ROUND(s.avg_rating,2) average_rating,s.review_count,
