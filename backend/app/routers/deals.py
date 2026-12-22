@@ -1,12 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from ..schemas.deal import CancelInput
-from ..storage import use_postgres
-
-if use_postgres:
-    from ...repositories import trades as deals
-else:
-    from ..services import deals
+from ...repositories import trades as deals
 from .auth import current_user
 
 router = APIRouter()

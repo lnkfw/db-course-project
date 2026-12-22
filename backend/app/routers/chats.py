@@ -1,12 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from ..schemas.message import MessageInput
-from ..storage import use_postgres
-
-if use_postgres:
-    from ...repositories import chats
-else:
-    from ..services import chats
+from ...repositories import chats
 from .auth import current_user
 
 router = APIRouter()

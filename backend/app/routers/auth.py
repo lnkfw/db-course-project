@@ -1,6 +1,3 @@
-import os
-import secrets
-from ..services.images import check_images
 from datetime import datetime, timedelta, timezone
 
 import jwt
@@ -10,20 +7,17 @@ from pwdlib import PasswordHash
 from pwdlib.exceptions import UnknownHashError
 from starlette.concurrency import run_in_threadpool
 
-from ..schemas.user import ProfileResponse, ProfileUpdate, TokenResponse, UserLogin, UserRegister, UserResponse
-from ..storage import credentials, profiles, user_ids, users, use_postgres
+from ..schemas.user import ProfileResponse, ProfileUpdate, TokenResponse, UserLogin, UserRegister
+from ...repositories import accounts
+from ..core.config import settings
+from ..services.images import check_images
 
 router = APIRouter(tags=["Аккаунт"])
 passwords = PasswordHash.recommended()
 bearer = HTTPBearer(auto_error=False)
-# В локальном деморежиме номера пользователей после перезапуска повторяются.
-if use_postgres:
-    from ...repositories import accounts
-    key = os.environ["JWT_SECRET_KEY"].encode()
-    if len(key) < 32:
-        raise RuntimeError("JWT_SECRET_KEY must contain at least 32 bytes")
-else:
-    key = secrets.token_bytes(32)
+key = settings.JWT_SECRET_KEY.get_secret_value().encode()
+if len(key) < 32:
+    raise RuntimeError("JWT_SECRET_KEY must contain at least 32 bytes")
 
 
 def token(user_id: int) -> TokenResponse:
@@ -37,7 +31,7 @@ def current_user(auth: HTTPAuthorizationCredentials | None = Depends(bearer)) ->
         try:
             payload = jwt.decode(auth.credentials, key, algorithms=["HS256"],
                                  options={"require": ["sub", "exp"]})
-            user = users.get(int(payload["sub"]))
+            user = accounts.get_user(int(payload["sub"]))
             if user and user.is_active:
                 return user.user_id
         except (jwt.InvalidTokenError, ValueError):
@@ -50,24 +44,14 @@ async def register(data: UserRegister) -> TokenResponse:
     name = data.display_name.strip()
     email = data.email.casefold()
     hashed = await run_in_threadpool(passwords.hash, data.password.get_secret_value())
-    if use_postgres:
-        uid = await run_in_threadpool(accounts.register, email, hashed, name)
-        return token(uid)
-    if email in credentials:
-        raise HTTPException(409, "Эта почта уже зарегистрирована")
-    uid = next(user_ids)
-    users[uid] = UserResponse(user_id=uid, email=data.email, is_active=True,
-                              created_at=datetime.now(timezone.utc))
-    profiles[uid] = ProfileResponse(user_id=uid, display_name=name, updated_at=datetime.now(timezone.utc))
-    credentials[email] = (uid, hashed)
+    uid = await run_in_threadpool(accounts.register, email, hashed, name)
     return token(uid)
 
 
 @router.post("/auth/login")
 async def login(data: UserLogin) -> TokenResponse:
     email = data.email.casefold()
-    entry = (await run_in_threadpool(accounts.credentials_for, email)
-             if use_postgres else credentials.get(email))
+    entry = await run_in_threadpool(accounts.credentials_for, email)
     try:
         valid = entry and await run_in_threadpool(passwords.verify, data.password.get_secret_value(), entry[1])
     except UnknownHashError:
@@ -75,7 +59,7 @@ async def login(data: UserLogin) -> TokenResponse:
     if not valid:
         raise HTTPException(401, "Неверная почта или пароль")
     uid = entry[0]
-    user = await run_in_threadpool(users.get, uid)
+    user = await run_in_threadpool(accounts.get_user, uid)
     if not user or not user.is_active:
         raise HTTPException(403, "Аккаунт неактивен")
     return token(uid)
@@ -83,7 +67,7 @@ async def login(data: UserLogin) -> TokenResponse:
 
 @router.get("/users/me")
 def me(uid: int = Depends(current_user)) -> ProfileResponse:
-    return profiles[uid]
+    return accounts.get_profile(uid)
 
 
 @router.patch("/users/me")
@@ -96,11 +80,4 @@ async def update_profile(data: ProfileUpdate, uid: int = Depends(current_user)) 
             changes[key] = None
     if changes.get("avatar_url") is not None:
         check_images([changes["avatar_url"]], uid)
-    if use_postgres:
-        return await run_in_threadpool(accounts.update_profile, uid, changes)
-    phone = changes.get("phone")
-    if phone and any(p.phone == phone and p.user_id != uid for p in profiles.values()):
-        raise HTTPException(409, "Этот номер телефона уже используется")
-    changes["updated_at"] = datetime.now(timezone.utc)
-    profiles[uid] = ProfileResponse(**{**profiles[uid].model_dump(), **changes})
-    return profiles[uid]
+    return await run_in_threadpool(accounts.update_profile, uid, changes)

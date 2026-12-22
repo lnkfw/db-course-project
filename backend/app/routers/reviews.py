@@ -1,12 +1,7 @@
 from fastapi import APIRouter, Depends
 
 from ..schemas.review import ReviewInput
-from ..storage import use_postgres
-
-if use_postgres:
-    from ...repositories import trades as reviews
-else:
-    from ..services import reviews
+from ...repositories import trades as reviews
 from .auth import current_user
 
 router = APIRouter()

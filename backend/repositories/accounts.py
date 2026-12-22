@@ -48,29 +48,18 @@ def update_profile(uid, changes):
         raise
 
 
-class Lookup:
-    def __init__(self, model, schema):
-        self.model = model
-        self.schema = schema
-
-    def get(self, uid):
-        with SessionLocal() as db:
-            row = db.get(self.model, uid)
-            return self.schema.model_validate(row) if row else None
-
-    def __getitem__(self, uid):
-        row = self.get(uid)
-        if row is None:
-            raise HTTPException(404, "Запись не найдена")
-        return row
-
-    def __contains__(self, uid):
-        return self.get(uid) is not None
+def get_user(uid):
+    with SessionLocal() as db:
+        user = db.get(User, uid)
+        return UserResponse.model_validate(user) if user else None
 
 
-users = Lookup(User, UserResponse)
-profiles = Lookup(UserProfile, ProfileResponse)
-categories = Lookup(Category, CategoryResponse)
+def get_profile(uid):
+    with SessionLocal() as db:
+        profile = db.get(UserProfile, uid)
+        if profile is None:
+            raise HTTPException(404, "Профиль не найден")
+        return ProfileResponse.model_validate(profile)
 
 
 def active_categories():

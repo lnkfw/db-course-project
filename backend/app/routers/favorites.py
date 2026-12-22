@@ -1,12 +1,7 @@
 from fastapi import APIRouter, Depends, Query, Response
 
 from ..schemas.ad import AdResponse
-from ..storage import use_postgres
-
-if use_postgres:
-    from ...repositories import favorites
-else:
-    from ..services import favorites
+from ...repositories import favorites
 from .auth import current_user
 
 router = APIRouter()

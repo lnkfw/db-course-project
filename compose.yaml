@@ -59,7 +59,6 @@ services:
       DB_USER: ads_app
       DB_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
-      USE_POSTGRES: "1"
     volumes:
       - uploads_migrated:/app/uploads
     healthcheck:
