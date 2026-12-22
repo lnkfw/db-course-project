@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from itertools import count
+import os
 
 from .schemas.category import CategoryResponse
 from .schemas.ad import AdResponse
@@ -25,6 +26,10 @@ user_ids = count(1)
 users: dict[int, UserResponse] = {}
 profiles: dict[int, ProfileResponse] = {}
 credentials: dict[str, tuple[int, str]] = {}
+
+use_postgres = os.getenv("USE_POSTGRES") == "1"
+if use_postgres:
+    from ..repositories.accounts import categories, profiles, users
 
 favorites: dict[tuple[int, int], None] = {}
 chats = {}
