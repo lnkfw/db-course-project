@@ -66,6 +66,13 @@ def run():
     assert api(messages, seller)[0]["read_at"] is None
     api(f"chats/{chat}/read", seller, method="PATCH")
     assert api(messages, buyer)[0]["read_at"]
+    api(messages, buyer, {"text": "Second"})
+    assert api("chats?unread_only=true&limit=1", seller, total=1)[0]["chat_id"] == chat
+    assert api("chats?page=2&limit=1", seller, total=1) == []
+    assert api(messages+"?limit=1&page=2", seller, total=2)[0]["text"] == "Second"
+    assert api(messages+"?sort=newest&limit=1", seller)[0]["text"] == "Second"
+    assert api(messages+"?q=HELLO", seller, total=1)[0]["text"] == "Hello"
+    assert len(api(messages, seller)) == 2
     print("PASS chat, recipient read_at")
     deal = api(path+"/deals", buyer, {})["deal_id"]
     api(f"deals/{deal}/cancel", buyer, {}, "PATCH")
@@ -78,7 +85,16 @@ def run():
     api(review, buyer, {"rating": 5})
     api(review, buyer, {"rating": 5}, expected=409)
     assert api("users/{}/public".format(ad["seller_id"]))["rating"] == 5
-    print("PASS deals, reviews")
+    assert api("deals?limit=1&page=2", seller, total=2)[0]["status"] == "cancelled"
+    assert api("deals?status=completed&limit=1", buyer, total=1)[0]["deal_id"] == deal
+    reviews = f"users/{ad['seller_id']}/reviews"
+    assert api(reviews+"?limit=1&rating=5", total=1)[0]["rating"] == 5
+    assert api(reviews+"?rating=1", total=0) == []
+    assert api(reviews+"?page=2&limit=1", total=1) == []
+    for endpoint in ["chats", messages, "deals", reviews]:
+        api(endpoint+"?limit=101", buyer, expected=422)
+        api(endpoint+"?page=0", buyer, expected=422)
+    print("PASS deals, reviews, pagination")
     events = api(f"reports/price-history/{aid}")
     assert [float(e["new_price"]) for e in events] == [100, 75]
     assert all(set(e) == {"changed_at", "old_price", "new_price"} for e in events)
