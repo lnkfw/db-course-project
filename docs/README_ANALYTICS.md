@@ -10,7 +10,7 @@
 
 * `sql/analytics_pack/READ_FIRST.md` — краткая памятка по порядку работы с файлами пакета.
 * `sql/analytics_pack/seed_demo.sql` — генерация базового реалистичного набора данных: 1 200 пользователей, 1 000 объявлений и связанные записи (изображения, избранное, чаты, сообщения, сделки и отзывы), включая граничные ситуации.
-* `sql/analytics_pack/business_logic_and_views.sql` — серверная логика (подтверждение сделки, аудит изменений, проверка отзывов), 2 обычных представления (`VIEW`) и 1 материализованное представление (`MATERIALIZED VIEW`).
+* `sql/analytics_pack/views.sql` — создание двух обычных представлений (`VIEW`) и одного материализованного представления (`MATERIALIZED VIEW`) для аналитики объявлений, репутации продавцов и статистики сделок.
 * `sql/analytics_pack/analytics_queries.sql` — 8 содержательных аналитических SQL-запросов под предметную область площадки объявлений (категории, сделки, цены, активность пользователей, избранное, время закрытия сделок, рейтинги, помесячная динамика).
 * `sql/analytics_pack/scale_100k.sql` — отдельный скрипт масштабирования данных (+100 000 объявлений) для нагрузочных проверок и анализа планов выполнения.
 * `sql/analytics_pack/explain_before_indexes.sql` — набор запросов `EXPLAIN (ANALYZE, BUFFERS)` для снятия базовых планов до оптимизации.
@@ -29,7 +29,7 @@
 
 ```bash
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/analytics_pack/seed_demo.sql
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/analytics_pack/business_logic_and_views.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/analytics_pack/views.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/analytics_pack/analytics_queries.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f sql/analytics_pack/analytical_reports.sql
 ```
@@ -59,7 +59,7 @@ REFRESH MATERIALIZED VIEW CONCURRENTLY mv_monthly_deal_stats;
 
 ---
 
-## Что реализовано в аналитике и бизнес-логике
+## Что реализовано в аналитике и представлениях
 
 * **8 аналитических SQL-запросов:** используют многотабличные соединения, включая внешние JOIN, группировку и агрегатные функции (`GROUP BY`, `COUNT`, `AVG`, `SUM`), подзапросы (`EXISTS` / `NOT EXISTS`), обобщённые табличные выражения (`WITH`) и оконные функции (`RANK`, `LAG`, накопительные агрегаты). Запросы решают практические задачи площадки объявлений: анализ популярности категорий, статистика сделок, оценка цен, поиск объявлений без добавлений в избранное, рейтинг продавцов и анализ динамики сделок.
 
