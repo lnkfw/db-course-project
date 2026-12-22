@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     DB_NAME: str
     DB_USER: str
     DB_PASSWORD: SecretStr
+    JWT_SECRET_KEY: SecretStr
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

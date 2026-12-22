@@ -1,0 +1,68 @@
+name: db-course-project
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ads_db
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_migrated:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d ads_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    build: .
+    command: ["alembic", "-c", "backend/alembic.ini", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ads_db
+      DB_ADMIN_USER: postgres
+      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
+  setup:
+    image: postgres:16
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env}
+    volumes:
+      - ./docker/init.sql:/setup/init.sql:ro
+      - ./sql/seed_categories.sql:/setup/seed_categories.sql:ro
+    command: ["psql", "-h", "db", "-U", "postgres", "-d", "ads_db", "-v", "ON_ERROR_STOP=1", "-f", "/setup/init.sql", "-f", "/setup/seed_categories.sql"]
+
+  backend:
+    build: .
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ads_db
+      DB_USER: ads_app
+      DB_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}
+    volumes:
+      - uploads_migrated:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/v1/categories', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:8000"
+volumes:
+  postgres_migrated:
+  uploads_migrated:

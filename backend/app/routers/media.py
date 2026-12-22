@@ -1,5 +1,3 @@
-from pathlib import Path
-from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
@@ -7,12 +5,11 @@ from fastapi.responses import FileResponse
 from PIL import Image, ImageOps
 
 from .auth import current_user
-from ..services.images import owners
+from ..services.images import directory, image_exists, save_owner
 
 router = APIRouter(tags=["Фотографии"])
-# Срок хранения совпадает со сроком жизни временного каталога объявлений.
-storage = TemporaryDirectory(prefix="catalog-")
-directory = Path(storage.name)
+
+
 @router.post("/api/v1/images", status_code=201)
 def upload_image(file: UploadFile, uid: int = Depends(current_user)):
     if file.size is None or file.size > 8 * 1024 * 1024:
@@ -29,12 +26,12 @@ def upload_image(file: UploadFile, uid: int = Depends(current_user)):
     name = uuid4().hex + ".webp"
     image.save(directory / name, "WEBP", quality=87)
     url = "/media/" + name
-    owners[url] = uid
+    save_owner(name, uid)
     return {"url": url}
 
 
 @router.get("/media/{name}", include_in_schema=False)
 def get_image(name: str):
-    if "/media/" + name not in owners:
+    if not image_exists(name):
         raise HTTPException(404, "Фотография не найдена")
     return FileResponse(directory / name, media_type="image/webp")
