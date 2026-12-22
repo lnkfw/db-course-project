@@ -1,0 +1,22 @@
+						Автоматизированное тестирование базы данных
+
+Команды для запуска:
+export TEST_DATABASE_URL='postgresql://postgres:ПАРОЛЬ@localhost:5432/НАЗВАНИЕ БАЗЫ ДАННЫХ'
+python3 -m pytest -v tests/test_database.py
+
+Результат из консоли: 4 passed in 0.68s                                                                                            
+
+tests/test_database.py::test_negative_ad_price_is_rejected PASSED                                              [ 25%]
+tests/test_database.py::test_transaction_rollback_leaves_no_insert PASSED                                      [ 50%]
+tests/test_database.py::test_confirm_deal_rejects_non_participant PASSED                                       [ 75%]
+tests/test_database.py::test_two_concurrent_active_deals_for_one_ad PASSED                                     [100%]
+
+Проверяемые ограничения и механизмы работы:
+
+- Проверка ограничения CHECK для цены объявления.
+
+- Проверка отката транзакции (ROLLBACK).
+
+- Проверка прав участника сделки.
+
+- Проверка конкурентного создания активных сделок.
