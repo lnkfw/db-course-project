@@ -1,0 +1,13 @@
+**
+!backend/
+!backend/**/
+!backend/**/*.py
+!backend/requirements.txt
+!backend/alembic.ini
+!frontend/
+!frontend/**
+frontend/arcade/*.svg
+frontend/arcade/arcade.css
+**/.env*
+**/__pycache__/
+**/uploads/
