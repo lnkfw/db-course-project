@@ -1,89 +1,77 @@
-=== Запрос 1: Активные объявления в категории «электроника» (до оптимизации) ===
+=== Запрос 1: Активные объявления в категории «электроника» (до индексов) ===
 
-Limit  (cost=54.44..54.55 rows=46 width=66) (actual time=0.248..0.250 rows=36 loops=1)
-
-  Buffers: shared hit=32
-
-  InitPlan 1 (returns $0)
-
-    ->  Index Scan using unique_categories_name_lower on categories  (cost=0.15..8.17 rows=1 width=8) (actual time=0.028..0.028 rows=1 loops=1)
-
+Limit  (cost=4915.85..4915.97 rows=50 width=74) (actual time=10.041..10.046 rows=36.00 loops=1)
+  Buffers: shared hit=3157
+  InitPlan 1
+    ->  Index Scan using unique_categories_name_lower on categories  (cost=0.15..8.17 rows=1 width=8) (actual time=0.023..0.023 rows=1.00 loops=1)
           Index Cond: (lower((name)::text) = 'электроника'::text)
-
+          Index Searches: 1
           Buffers: shared hit=2
-
-  ->  Sort  (cost=46.27..46.39 rows=46 width=66) (actual time=0.247..0.248 rows=36 loops=1)
-
+  ->  Sort  (cost=4907.68..4925.57 rows=7155 width=74) (actual time=10.038..10.041 rows=36.00 loops=1)
         Sort Key: ads.created_at DESC
-
         Sort Method: quicksort  Memory: 29kB
-
-        Buffers: shared hit=32
-
-        ->  Seq Scan on ads  (cost=0.00..45.00 rows=46 width=66) (actual time=0.207..0.217 rows=36 loops=1)
-
-              Filter: (((status)::text = 'active'::text) AND (category_id = $0))
-
-              Rows Removed by Filter: 964
-
-              Buffers: shared hit=32
+        Buffers: shared hit=3157
+        ->  Seq Scan on ads  (cost=0.00..4670.00 rows=7155 width=74) (actual time=0.137..10.020 rows=36.00 loops=1)
+              Filter: (((status)::text = 'active'::text) AND (category_id = (InitPlan 1).col1))
+              Rows Removed by Filter: 100964
+              Buffers: shared hit=3157
 
 Planning:
+  Buffers: shared hit=30 dirtied=5
+Planning Time: 1.152 ms
 
-  Buffers: shared hit=2
-
-Planning Time: 0.246 ms
-
-Execution Time: 0.293 ms
+Execution Time: 10.082 ms
 
 
+=== Запрос 2: Последняя сделка покупателя buyer_id = 32 (до индексов) ===
 
-=== Запрос 2: Последняя сделка покупателя buyer_id = 32 (до оптимизации) ===
-
-Limit  (cost=14.26..14.27 rows=1 width=33) (actual time=0.080..0.081 rows=1 loops=1)
-
+Limit  (cost=14.26..14.27 rows=1 width=33) (actual time=0.071..0.072 rows=1.00 loops=1)
   Buffers: shared hit=8
-
-  ->  Sort  (cost=14.26..14.27 rows=1 width=33) (actual time=0.079..0.080 rows=1 loops=1)
-
+  ->  Sort  (cost=14.26..14.27 rows=1 width=33) (actual time=0.070..0.071 rows=1.00 loops=1)
         Sort Key: created_at DESC
-
         Sort Method: quicksort  Memory: 25kB
-
         Buffers: shared hit=8
-
-        ->  Seq Scan on deals  (cost=0.00..14.25 rows=1 width=33) (actual time=0.017..0.075 rows=1 loops=1)
-
+        ->  Seq Scan on deals  (cost=0.00..14.25 rows=1 width=33) (actual time=0.016..0.060 rows=1.00 loops=1)
               Filter: (buyer_id = 32)
-
               Rows Removed by Filter: 499
-
               Buffers: shared hit=8
 
-Planning Time: 0.120 ms
+Planning:
+  Buffers: shared hit=3
+Planning Time: 0.201 ms
 
-Execution Time: 0.091 ms
+Execution Time: 0.090 ms
 
 
+=== Запрос 3: Агрегация активных объявлений по категориям (до индексов) ===
 
-=== Запрос 3: Агрегация активных объявлений по категориям (до оптимизации) ===
+  Buffers: shared hit=3171
+  ->  Gather Merge  (cost=4904.95..4907.74 rows=24 width=48) (actual time=142.149..153.008 rows=10.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=3171
+        ->  Sort  (cost=3904.92..3904.95 rows=10 width=48) (actual time=8.605..8.607 rows=3.33 loops=3)
+              Sort Key: category_id
+              Sort Method: quicksort  Memory: 26kB
+              Buffers: shared hit=3171
+              Worker 0: Sort Method: quicksort  Memory: 25kB
+              Worker 1: Sort Method: quicksort  Memory: 25kB
+              ->  Partial HashAggregate  (cost=3904.63..3904.76 rows=10 width=48) (actual time=8.573..8.575 rows=3.33 loops=3)
+                    Group Key: category_id
+                    Batches: 1  Memory Usage: 32kB
+                    Buffers: shared hit=3155
+                    Worker 0: Batches: 1  Memory Usage: 32kB
+                    Worker 1: Batches: 1  Memory Usage: 32kB
+                    ->  Parallel Seq Scan on ads  (cost=0.00..3681.04 rows=29812 width=14) (actual time=0.013..4.621 rows=23857.00 loops=3)
+                          Filter: ((status)::text = 'active'::text)
+                          Rows Removed by Filter: 9810
+                          Buffers: shared hit=3155
 
-HashAggregate  (cost=45.95..46.07 rows=10 width=48) (actual time=0.166..0.169 rows=10 loops=1)
+Planning:
+  Buffers: shared hit=16
+Planning Time: 0.285 ms
 
-  Group Key: category_id
+Execution Time: 153.116 ms
 
-  Batches: 1  Memory Usage: 24kB
 
-  Buffers: shared hit=30
-
-  ->  Seq Scan on ads  (cost=0.00..42.50 rows=460 width=14) (actual time=0.010..0.114 rows=460 loops=1)
-
-        Filter: ((status)::text = 'active'::text)
-
-        Rows Removed by Filter: 540
-
-        Buffers: shared hit=30
-
-Planning Time: 0.056 ms
-
-Execution Time: 0.189 ms
+Примечание: на изображении плана третьего запроса до индексов верхние две строки (корневой узел и его строка Buffers) обрезаны. Файл содержит все остальные видимые строки без восстановления отсутствующих значений.

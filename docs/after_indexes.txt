@@ -1,89 +1,68 @@
-=== Запрос 1: Активные объявления в категории «электроника» (после оптимизации) ===
+=== Запрос 1: Активные объявления в категории «электроника» (после индексов) ===
 
-Limit  (cost=46.03..46.14 rows=46 width=66) (actual time=0.099..0.102 rows=36 loops=1)
-
-  Buffers: shared hit=6 read=2
-
-  InitPlan 1 (returns $0)
-
-    ->  Index Scan using unique_categories_name_lower on categories  (cost=0.15..8.17 rows=1 width=8) (actual time=0.015..0.015 rows=1 loops=1)
-
+Limit  (cost=8.46..84.74 rows=50 width=74) (actual time=0.046..0.068 rows=36.00 loops=1)
+  Buffers: shared hit=11 read=2
+  InitPlan 1
+    ->  Index Scan using unique_categories_name_lower on categories  (cost=0.15..8.17 rows=1 width=8) (actual time=0.010..0.011 rows=1.00 loops=1)
           Index Cond: (lower((name)::text) = 'электроника'::text)
-
+          Index Searches: 1
           Buffers: shared hit=2
-
-  ->  Sort  (cost=37.86..37.98 rows=46 width=66) (actual time=0.098..0.099 rows=36 loops=1)
-
-        Sort Key: ads.created_at DESC
-
-        Sort Method: quicksort  Memory: 29kB
-
-        Buffers: shared hit=6 read=2
-
-        ->  Bitmap Heap Scan on ads  (cost=4.75..36.59 rows=46 width=66) (actual time=0.046..0.054 rows=36 loops=1)
-
-              Recheck Cond: (((status)::text = 'active'::text) AND (category_id = $0))
-
-              Heap Blocks: exact=4
-
-              Buffers: shared hit=6 read=2
-
-              ->  Bitmap Index Scan on ix_ads_status_category_created  (cost=0.00..4.74 rows=46 width=0) (actual time=0.041..0.041 rows=36 loops=1)
-
-                    Index Cond: (((status)::text = 'active'::text) AND (category_id = $0))
-
-                    Buffers: shared hit=2 read=2
+  ->  Index Scan using ix_ads_status_category_created on ads  (cost=0.29..10942.26 rows=7172 width=74) (actual time=0.045..0.065 rows=36.00 loops=1)
+        Index Cond: (((status)::text = 'active'::text) AND (category_id = (InitPlan 1).col1))
+        Index Searches: 1
+        Buffers: shared hit=11 read=2
 
 Planning:
+  Buffers: shared hit=46 read=1
+Planning Time: 1.508 ms
 
-  Buffers: shared hit=27 read=1
-
-Planning Time: 0.303 ms
-
-Execution Time: 0.132 ms
+Execution Time: 0.090 ms
 
 
+=== Запрос 2: Последняя сделка покупателя buyer_id = 32 (после индексов) ===
 
-=== Запрос 2: Последняя сделка покупателя buyer_id = 32 (после оптимизации) ===
-
-Limit  (cost=0.27..8.29 rows=1 width=33) (actual time=0.068..0.070 rows=1 loops=1)
-
+Limit  (cost=0.27..8.29 rows=1 width=33) (actual time=0.035..0.036 rows=1.00 loops=1)
   Buffers: shared hit=4 read=2
-
-  ->  Index Scan using ix_deals_buyer_created on deals  (cost=0.27..8.29 rows=1 width=33) (actual time=0.068..0.068 rows=1 loops=1)
-
+  ->  Index Scan using ix_deals_buyer_created on deals  (cost=0.27..8.29 rows=1 width=33) (actual time=0.034..0.034 rows=1.00 loops=1)
         Index Cond: (buyer_id = 32)
-
+        Index Searches: 1
         Buffers: shared hit=4 read=2
 
 Planning:
+  Buffers: shared hit=76 read=2
+Planning Time: 2.155 ms
 
-  Buffers: shared hit=32 read=2
-
-Planning Time: 0.326 ms
-
-Execution Time: 0.081 ms
+Execution Time: 0.051 ms
 
 
+=== Запрос 3: Агрегация активных объявлений по категориям (после индексов) ===
 
-=== Запрос 3: Агрегация активных объявлений по категориям (после оптимизации) ===
-
-HashAggregate  (cost=45.95..46.07 rows=10 width=48) (actual time=0.188..0.191 rows=10 loops=1)
-
+Finalize GroupAggregate  (cost=4905.49..4908.65 rows=10 width=48) (actual time=113.078..120.802 rows=10.00 loops=1)
   Group Key: category_id
+  Buffers: shared hit=3171
+  ->  Gather Merge  (cost=4905.49..4908.29 rows=24 width=48) (actual time=113.060..120.774 rows=10.00 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=3171
+        ->  Sort  (cost=3905.47..3905.50 rows=10 width=48) (actual time=8.627..8.629 rows=3.33 loops=3)
+              Sort Key: category_id
+              Sort Method: quicksort  Memory: 26kB
+              Buffers: shared hit=3171
+              Worker 0: Sort Method: quicksort  Memory: 25kB
+              Worker 1: Sort Method: quicksort  Memory: 25kB
+              ->  Partial HashAggregate  (cost=3905.18..3905.30 rows=10 width=48) (actual time=8.599..8.601 rows=3.33 loops=3)
+                    Group Key: category_id
+                    Batches: 1  Memory Usage: 32kB
+                    Buffers: shared hit=3155
+                    Worker 0: Batches: 1  Memory Usage: 32kB
+                    Worker 1: Batches: 1  Memory Usage: 32kB
+                    ->  Parallel Seq Scan on ads  (cost=0.00..3681.04 rows=29885 width=14) (actual time=0.005..4.679 rows=23857.00 loops=3)
+                          Filter: ((status)::text = 'active'::text)
+                          Rows Removed by Filter: 9810
+                          Buffers: shared hit=3155
 
-  Batches: 1  Memory Usage: 24kB
+Planning:
+  Buffers: shared hit=7
+Planning Time: 0.161 ms
 
-  Buffers: shared hit=30
-
-  ->  Seq Scan on ads  (cost=0.00..42.50 rows=460 width=14) (actual time=0.011..0.135 rows=460 loops=1)
-
-        Filter: ((status)::text = 'active'::text)
-
-        Rows Removed by Filter: 540
-
-        Buffers: shared hit=30
-
-Planning Time: 0.075 ms
-
-Execution Time: 0.227 ms
+Execution Time: 120.864 ms
