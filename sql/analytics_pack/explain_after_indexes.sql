@@ -13,7 +13,7 @@ LIMIT 50;
 EXPLAIN (ANALYZE, BUFFERS)
 SELECT deal_id, status, created_at, deal_price
 FROM deals
-WHERE buyer_id = 25
+WHERE buyer_id = 32
 ORDER BY created_at DESC
 LIMIT 100;
 
