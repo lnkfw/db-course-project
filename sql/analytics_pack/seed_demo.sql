@@ -21,8 +21,18 @@ SELECT
        'Тестовое объявление №'||g,
        'Описание тестового объявления №'||g||'. Данные для аналитики.',
        (500+((g*137)%250000))::numeric(12,2),
-       CASE WHEN g%13=0 THEN 'sold' WHEN g%11=0 THEN 'hidden'
-            WHEN g%7=0 THEN 'reserved' ELSE 'active' END,
+       CASE
+          WHEN g <= 500 THEN
+               CASE
+                    WHEN g % 5 IN (0, 1) THEN 'reserved'
+                    WHEN g % 5 IN (2, 3) THEN 'sold'
+                    ELSE 'active'
+               END
+          WHEN g % 13 = 0 THEN 'sold'
+          WHEN g % 11 = 0 THEN 'hidden'
+          WHEN g % 7 = 0 THEN 'reserved'
+          ELSE 'active'
+       END,
        NOW()-((g%720)||' days')::interval,
        NOW()-((g%90)||' days')::interval
 FROM generate_series(1,1000) g

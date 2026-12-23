@@ -16,7 +16,9 @@ SELECT c.name category,COUNT(d.deal_id) completed_deals,
  percentile_cont(0.5) WITHIN GROUP(ORDER BY d.deal_price) median_sold_price
 FROM categories c JOIN ads a ON a.category_id=c.category_id
 JOIN deals d ON d.ad_id=a.ad_id WHERE d.status='completed'
-GROUP BY c.category_id,c.name ORDER BY avg_sold_price DESC;
+GROUP BY c.category_id, c.name
+HAVING COUNT(d.deal_id) >= 3
+ORDER BY avg_sold_price DESC;
 
 -- Q4. Объявления, ни разу не добавленные в избранное.
 SELECT a.ad_id,a.title,a.price,a.created_at FROM ads a
